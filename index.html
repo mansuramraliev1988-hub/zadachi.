@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Задачи</title>
+<meta name="theme-color" content="#2f6f4f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #f4f3ef; --card: #ffffff; --text: #1f2421; --muted: #6b716d;
+    --line: #e2e0da; --accent: #2f6f4f; --accent-text: #fff;
+    --danger: #b3362b; --warn: #b9770e; --done: #9aa19c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #181a19; --card: #222524; --text: #e9ebe9; --muted: #9aa19c;
+            --line: #333836; --accent: #4f9a73; --danger: #e0675c; --warn: #e0a640; --done: #6c736f; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px 14px 80px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  h1 { font-size: 24px; margin: 0; }
+  .summary { color: var(--muted); font-size: 14px; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .btn { border: 1px solid var(--line); background: var(--card); padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+  .btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .btn.small { padding: 4px 8px; font-size: 14px; }
+  .btn:disabled { opacity: .5; }
+  form.add { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 8px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 120px; }
+  input[type=text], input[type=date], input[type=time], input[type=search], select, textarea {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  textarea { resize: vertical; min-height: 60px; }
+  label.f { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .quick { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 16px 0 8px; }
+  .tab { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 14px; }
+  .tab.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .tab .n { opacity: .7; margin-left: 4px; }
+  .group-title { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 18px 0 6px; }
+  .group-title.overdue { color: var(--danger); }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  li.task { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+            display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; }
+  li.task.high { border-left: 4px solid var(--danger); }
+  li.task.low { border-left: 4px solid var(--line); }
+  li.task input[type=checkbox] { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); }
+  .t-title { word-break: break-word; }
+  li.task.done .t-title { text-decoration: line-through; color: var(--done); }
+  .t-meta { font-size: 13px; color: var(--muted); margin-top: 2px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .t-meta .late { color: var(--danger); font-weight: 600; }
+  .t-meta .soon { color: var(--warn); font-weight: 600; }
+  .t-note { font-size: 14px; color: var(--muted); margin-top: 4px; white-space: pre-wrap; }
+  .t-actions { display: flex; gap: 4px; }
+  .empty { text-align: center; color: var(--muted); padding: 30px 0; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 28px; }
+  dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); width: min(520px, 94vw); padding: 16px; }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  dialog form { display: grid; gap: 8px; }
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--text); color: var(--bg);
+           padding: 8px 14px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .offline { font-size: 12px; color: var(--muted); }
+  .titlerow { display: flex; gap: 8px; }
+  .titlerow input { flex: 1; }
+  .mic { flex: 0 0 auto; width: 48px; font-size: 20px; padding: 0; }
+  .mic.rec { background: var(--danger); border-color: var(--danger); color: #fff; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .6; } }
+  .voicehint { font-size: 14px; color: var(--muted); }
+  .voicehint:empty { display: none; }
+  .chk { font-size: 14px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .chk input { width: 18px; height: 18px; accent-color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Задачи</h1>
+      <div class="summary" id="summary"></div>
+    </div>
+    <button class="btn" id="installBtn" hidden>Установить</button>
+  </header>
+
+  <form class="add" id="addForm" autocomplete="off">
+    <div class="titlerow">
+      <input type="text" id="title" placeholder="Что нужно сделать? Можно сказать голосом" required maxlength="300">
+      <button type="button" class="btn mic" id="micBtn" title="Сказать голосом">🎤</button>
+    </div>
+    <div class="voicehint" id="voiceHint"></div>
+    <div class="row">
+      <label class="f">Срок<input type="date" id="due"></label>
+      <label class="f">Время<input type="time" id="time"></label>
+      <label class="f">Важность
+        <select id="priority">
+          <option value="normal">Обычная</option>
+          <option value="high">Высокая</option>
+          <option value="low">Низкая</option>
+        </select>
+      </label>
+    </div>
+    <div class="quick">
+      <button type="button" class="btn small" data-quick="0">Сегодня</button>
+      <button type="button" class="btn small" data-quick="1">Завтра</button>
+      <button type="button" class="btn small" data-quick="3">Через 3 дня</button>
+      <button type="button" class="btn small" data-quick="7">Через неделю</button>
+      <button type="button" class="btn small" data-quick="clear">Без срока</button>
+    </div>
+    <textarea id="note" placeholder="Комментарий (необязательно)"></textarea>
+    <label class="chk"><input type="checkbox" id="autoAdd"> Сразу добавлять задачу после диктовки</label>
+    <button class="btn primary" type="submit">Добавить задачу</button>
+  </form>
+
+  <input type="search" id="search" placeholder="Поиск по задачам" style="margin-top:12px">
+
+  <div class="tabs" id="tabs"></div>
+  <div id="list"></div>
+
+  <div class="tools">
+    <button class="btn small" id="exportBtn">Сохранить копию (файл)</button>
+    <button class="btn small" id="importBtn">Загрузить из файла</button>
+    <button class="btn small" id="clearDoneBtn">Удалить выполненные</button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+  </div>
+  <p class="offline" id="offlineInfo"></p>
+</div>
+
+<dialog id="editDlg">
+  <form method="dialog" id="editForm">
+    <strong>Изменить задачу</strong>
+    <input type="text" id="eTitle" required maxlength="300">
+    <div class="row">
+      <label class="f">Срок<input type="date" id="eDue"></label>
+      <label class="f">Время<input type="time" id="eTime"></label>
+      <label class="f">Важность
+        <select id="ePriority">
+          <option value="normal">Обычная</option>
+          <option value="high">Высокая</option>
+          <option value="low">Низкая</option>
+        </select>
+      </label>
+    </div>
+    <textarea id="eNote" placeholder="Комментарий"></textarea>
+    <div class="titlerow">
+      <button type="button" class="btn mic" id="eMicBtn" title="Сказать срок голосом">🎤</button>
+      <div class="voicehint" id="eVoiceHint" style="align-self:center">Нажми и скажи срок, например «в пятницу в 15:00»</div>
+    </div>
+    <div class="row">
+      <button class="btn" value="cancel" formnovalidate>Отмена</button>
+      <button class="btn primary" value="save">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script src="parse.js"></script>
+<script>
+(() => {
+  const KEY = 'zadachi.v1';
+  const $ = id => document.getElementById(id);
+  let tasks = load();
+  let filter = 'active';
+  let editingId = null;
+
+  function load() {
+    try { const d = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(d) ? d : []; }
+    catch { return []; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(tasks)); }
+    catch { toast('Не получилось сохранить. Сделай копию в файл.'); }
+  }
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  // --- даты ---
+  const pad = n => String(n).padStart(2, '0');
+  const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const todayStr = () => isoDate(new Date());
+  function addDays(n) { const d = new Date(); d.setDate(d.getDate() + n); return isoDate(d); }
+  function dayDiff(dateStr) {
+    if (!dateStr) return null;
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const a = new Date(y, m - 1, d), t = new Date();
+    const b = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+    return Math.round((a - b) / 86400000);
+  }
+  function isLate(t) {
+    if (t.done || !t.due) return false;
+    const diff = dayDiff(t.due);
+    if (diff < 0) return true;
+    if (diff === 0 && t.time) {
+      const [h, mi] = t.time.split(':').map(Number);
+      const now = new Date();
+      return now.getHours() * 60 + now.getMinutes() > h * 60 + mi;
+    }
+    return false;
+  }
+  const MONTHS = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+  function plural(n, a, b, c) {
+    n = Math.abs(n) % 100; const n1 = n % 10;
+    if (n > 10 && n < 20) return c; if (n1 > 1 && n1 < 5) return b; if (n1 === 1) return a; return c;
+  }
+  function dueLabel(t) {
+    if (!t.due) return { text: 'без срока', cls: '' };
+    const diff = dayDiff(t.due);
+    const [y, m, d] = t.due.split('-').map(Number);
+    let text;
+    if (diff === 0) text = 'сегодня';
+    else if (diff === 1) text = 'завтра';
+    else if (diff === -1) text = 'вчера';
+    else text = `${d} ${MONTHS[m - 1]}${y !== new Date().getFullYear() ? ' ' + y : ''}`;
+    if (t.time) text += `, ${t.time}`;
+    if (t.done) return { text, cls: '' };
+    if (isLate(t)) {
+      const extra = diff < 0 ? ` (просрочено на ${-diff} ${plural(diff, 'день', 'дня', 'дней')})` : ' (время вышло)';
+      return { text: text + extra, cls: 'late' };
+    }
+    if (diff <= 1) return { text, cls: 'soon' };
+    return { text: text + ` (через ${diff} ${plural(diff, 'день', 'дня', 'дней')})`, cls: '' };
+  }
+  function sortKey(t) { return (t.due || '9999-99-99') + ' ' + (t.time || '99:99'); }
+  const prioRank = { high: 0, normal: 1, low: 2 };
+
+  function groupOf(t) {
+    if (t.done) return 'Выполнено';
+    if (!t.due) return 'Без срока';
+    if (isLate(t)) return 'Просрочено';
+    const diff = dayDiff(t.due);
+    if (diff === 0) return 'Сегодня';
+    if (diff === 1) return 'Завтра';
+    if (diff <= 7) return 'На этой неделе';
+    return 'Позже';
+  }
+  const GROUP_ORDER = ['Просрочено', 'Сегодня', 'Завтра', 'На этой неделе', 'Позже', 'Без срока', 'Выполнено'];
+
+  const FILTERS = {
+    active: { name: 'Активные', fn: t => !t.done },
+    today:  { name: 'На сегодня', fn: t => !t.done && t.due && dayDiff(t.due) <= 0 },
+    late:   { name: 'Просроченные', fn: t => isLate(t) },
+    done:   { name: 'Выполненные', fn: t => t.done },
+    all:    { name: 'Все', fn: () => true },
+  };
+
+  // --- отрисовка ---
+  function render() {
+    const q = $('search').value.trim().toLowerCase();
+    // вкладки
+    $('tabs').innerHTML = '';
+    for (const [k, f] of Object.entries(FILTERS)) {
+      const b = document.createElement('button');
+      b.className = 'tab' + (k === filter ? ' on' : '');
+      b.innerHTML = `${f.name}<span class="n">${tasks.filter(f.fn).length}</span>`;
+      b.onclick = () => { filter = k; render(); };
+      $('tabs').append(b);
+    }
+    // сводка
+    const active = tasks.filter(t => !t.done).length;
+    const late = tasks.filter(isLate).length;
+    const today = tasks.filter(t => !t.done && t.due && dayDiff(t.due) === 0).length;
+    $('summary').textContent = active
+      ? `В работе: ${active}` + (today ? ` · на сегодня: ${today}` : '') + (late ? ` · просрочено: ${late}` : '')
+      : 'Задач пока нет';
+
+    let list = tasks.filter(FILTERS[filter].fn);
+    if (q) list = list.filter(t => (t.title + ' ' + (t.note || '')).toLowerCase().includes(q));
+    list.sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || prioRank[a.priority] - prioRank[b.priority]);
+    if (filter === 'done') list.sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+
+    const box = $('list');
+    box.innerHTML = '';
+    if (!list.length) {
+      box.innerHTML = `<div class="empty">${q ? 'Ничего не нашлось' : filter === 'late' ? 'Просроченных нет' : 'Здесь пусто'}</div>`;
+      return;
+    }
+    const groups = {};
+    for (const t of list) (groups[groupOf(t)] ||= []).push(t);
+    for (const g of GROUP_ORDER) {
+      if (!groups[g]) continue;
+      const h = document.createElement('div');
+      h.className = 'group-title' + (g === 'Просрочено' ? ' overdue' : '');
+      h.textContent = `${g} · ${groups[g].length}`;
+      const ul = document.createElement('ul');
+      for (const t of groups[g]) ul.append(taskEl(t));
+      box.append(h, ul);
+    }
+  }
+
+  function taskEl(t) {
+    const li = document.createElement('li');
+    li.className = 'task' + (t.done ? ' done' : '') + (t.priority !== 'normal' ? ' ' + t.priority : '');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = t.done; cb.title = 'Выполнено';
+    cb.onchange = () => { t.done = cb.checked; t.doneAt = t.done ? Date.now() : null; save(); render();
+                          if (t.done) toast('Готово ✓'); };
+    const body = document.createElement('div');
+    const title = document.createElement('div');
+    title.className = 't-title'; title.textContent = t.title;
+    const meta = document.createElement('div');
+    meta.className = 't-meta';
+    const dl = dueLabel(t);
+    const ds = document.createElement('span'); ds.textContent = dl.text; if (dl.cls) ds.className = dl.cls;
+    meta.append(ds);
+    if (t.priority === 'high') { const p = document.createElement('span'); p.textContent = 'важно'; meta.append(p); }
+    body.append(title, meta);
+    if (t.note) { const n = document.createElement('div'); n.className = 't-note'; n.textContent = t.note; body.append(n); }
+    const act = document.createElement('div');
+    act.className = 't-actions';
+    const e = document.createElement('button'); e.className = 'btn small'; e.textContent = '✎'; e.title = 'Изменить';
+    e.onclick = () => openEdit(t);
+    const d = document.createElement('button'); d.className = 'btn small'; d.textContent = '✕'; d.title = 'Удалить';
+    d.onclick = () => {
+      if (!confirm(`Удалить задачу «${t.title}»?`)) return;
+      tasks = tasks.filter(x => x.id !== t.id); save(); render();
+    };
+    act.append(e, d);
+    li.append(cb, body, act);
+    return li;
+  }
+
+  // --- добавление ---
+  $('addForm').onsubmit = e => {
+    e.preventDefault();
+    let title = $('title').value.trim();
+    if (!title) return;
+    let due = $('due').value || '', time = $('time').value || '', priority = $('priority').value;
+    // если срок не выбран, пробуем найти его в тексте («до пятницы в 15:00»)
+    if (!due && !time && window.parseVoice) {
+      const p = parseVoice(title);
+      if (p.matched && p.title) {
+        title = p.title; due = p.due; time = p.time;
+        if (p.priority) priority = p.priority;
+      }
+    }
+    tasks.push({ id: uid(), title, due, time,
+                 priority, note: $('note').value.trim(),
+                 done: false, createdAt: Date.now(), doneAt: null });
+    save();
+    $('title').value = ''; $('note').value = ''; $('time').value = ''; $('priority').value = 'normal';
+    $('voiceHint').textContent = '';
+    render();
+    const dl = dueLabel({ due, time, done: false });
+    toast(due ? `Добавлено · ${dl.text}` : 'Задача добавлена');
+  };
+  document.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => {
+    const v = b.dataset.quick;
+    $('due').value = v === 'clear' ? '' : addDays(Number(v));
+    if (v === 'clear') $('time').value = '';
+  });
+
+  // --- редактирование ---
+  function openEdit(t) {
+    editingId = t.id;
+    $('eTitle').value = t.title; $('eDue').value = t.due || ''; $('eTime').value = t.time || '';
+    $('ePriority').value = t.priority; $('eNote').value = t.note || '';
+    $('eVoiceHint').textContent = 'Нажми и скажи срок, например «в пятницу в 15:00»';
+    $('editDlg').showModal();
+  }
+  $('editDlg').addEventListener('close', () => {
+    if ($('editDlg').returnValue !== 'save' || !editingId) return;
+    const t = tasks.find(x => x.id === editingId);
+    if (t && $('eTitle').value.trim()) {
+      t.title = $('eTitle').value.trim(); t.due = $('eDue').value || ''; t.time = $('eTime').value || '';
+      t.priority = $('ePriority').value; t.note = $('eNote').value.trim();
+      save(); render();
+    }
+    editingId = null;
+  });
+
+  // --- копия в файл и загрузка ---
+  $('exportBtn').onclick = () => {
+    const blob = new Blob([JSON.stringify({ app: 'zadachi', version: 1, exported: new Date().toISOString(), tasks }, null, 2)],
+                          { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `zadachi-${todayStr()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $('importBtn').onclick = () => $('importFile').click();
+  $('importFile').onchange = async e => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      const incoming = Array.isArray(data) ? data : data.tasks;
+      if (!Array.isArray(incoming)) throw new Error();
+      const ids = new Set(tasks.map(t => t.id));
+      let added = 0;
+      for (const t of incoming) {
+        if (!t || typeof t.title !== 'string') continue;
+        if (t.id && ids.has(t.id)) continue;
+        tasks.push({ id: t.id || uid(), title: t.title, due: t.due || '', time: t.time || '',
+                     priority: ['high', 'normal', 'low'].includes(t.priority) ? t.priority : 'normal',
+                     note: t.note || '', done: !!t.done, createdAt: t.createdAt || Date.now(), doneAt: t.doneAt || null });
+        added++;
+      }
+      save(); render();
+      toast(added ? `Загружено задач: ${added}` : 'Новых задач в файле нет');
+    } catch { toast('Не получилось прочитать файл'); }
+  };
+  $('clearDoneBtn').onclick = () => {
+    const n = tasks.filter(t => t.done).length;
+    if (!n) { toast('Выполненных задач нет'); return; }
+    if (!confirm(`Удалить выполненные задачи (${n})?`)) return;
+    tasks = tasks.filter(t => !t.done); save(); render();
+  };
+
+  $('search').oninput = render;
+
+  // --- голос ---
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null;
+  try { $('autoAdd').checked = localStorage.getItem('zadachi.autoAdd') === '1'; } catch {}
+  $('autoAdd').onchange = () => { try { localStorage.setItem('zadachi.autoAdd', $('autoAdd').checked ? '1' : '0'); } catch {} };
+
+  const NO_SR = 'Этот браузер не умеет распознавать речь. Нажми на поле и говори через микрофон на клавиатуре: срок я найду в тексте сам.';
+  const ERR = {
+    'not-allowed': 'Нет доступа к микрофону. Разреши его в настройках браузера.',
+    'service-not-allowed': 'Нет доступа к микрофону. Разреши его в настройках браузера.',
+    'network': 'Для распознавания речи браузеру нужен интернет. Без сети нажми на поле и говори через микрофон на клавиатуре: срок я найду в тексте сам.',
+    'no-speech': 'Ничего не услышал, попробуй ещё раз.',
+    'audio-capture': 'Не нашёл микрофон.',
+    'language-not-supported': 'Русский язык для распознавания недоступен в этом браузере.'
+  };
+
+  function listen(btn, hint, onFinal) {
+    if (!SR) { hint.textContent = NO_SR; return; }
+    if (rec) { rec.stop(); return; }
+    rec = new SR();
+    rec.lang = 'ru-RU';
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    let finalText = '', failed = false;
+    rec.onresult = e => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript;
+      }
+      hint.textContent = '🎙 ' + (finalText + interim);
+    };
+    rec.onerror = e => { failed = true; if (e.error !== 'aborted') hint.textContent = ERR[e.error] || 'Не получилось распознать речь.'; };
+    rec.onend = () => {
+      btn.classList.remove('rec'); rec = null;
+      if (finalText.trim()) onFinal(finalText.trim());
+      else if (!failed) hint.textContent = 'Ничего не услышал, попробуй ещё раз.';
+    };
+    btn.classList.add('rec');
+    hint.textContent = '🎙 Говори…';
+    try { rec.start(); } catch { btn.classList.remove('rec'); rec = null; hint.textContent = 'Не получилось включить микрофон.'; }
+  }
+
+  $('micBtn').onclick = () => listen($('micBtn'), $('voiceHint'), text => {
+    const p = parseVoice(text);
+    $('title').value = p.title || text;
+    if (p.due) $('due').value = p.due;
+    if (p.time) $('time').value = p.time;
+    if (p.priority) $('priority').value = p.priority;
+    const parts = [`«${$('title').value}»`];
+    if (p.due) parts.push('срок: ' + dueLabel({ due: p.due, time: p.time, done: false }).text);
+    else parts.push('срок не назван');
+    if (p.priority === 'high') parts.push('важно');
+    if (p.priority === 'low') parts.push('не срочно');
+    $('voiceHint').textContent = 'Понял: ' + parts.join(' · ');
+    if ($('autoAdd').checked && $('title').value.trim()) $('addForm').requestSubmit();
+  });
+
+  $('eMicBtn').onclick = () => listen($('eMicBtn'), $('eVoiceHint'), text => {
+    const p = parseVoice(text);
+    if (!p.due && !p.time && !p.priority) { $('eVoiceHint').textContent = `Не понял срок в «${text}». Попробуй ещё раз.`; return; }
+    if (p.due) $('eDue').value = p.due;
+    if (p.time) $('eTime').value = p.time;
+    if (p.priority) $('ePriority').value = p.priority;
+    $('eVoiceHint').textContent = 'Срок: ' + (p.due ? dueLabel({ due: p.due, time: p.time, done: false }).text : '—') + '. Нажми «Сохранить».';
+  });
+
+  let toastTimer;
+  function toast(msg) {
+    const el = $('toast'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+  }
+
+  // пересчитывать «просрочено» раз в минуту и при возврате в приложение
+  setInterval(render, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+
+  // --- работа без интернета и установка ---
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').then(() => {
+      $('offlineInfo').textContent = 'Работает без интернета. Задачи хранятся только на этом устройстве.';
+    }).catch(() => {});
+  } else {
+    $('offlineInfo').textContent = 'Задачи хранятся только на этом устройстве.';
+  }
+  let installEvt = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('installBtn').hidden = false; });
+  $('installBtn').onclick = async () => {
+    if (!installEvt) return;
+    installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('installBtn').hidden = true;
+  };
+
+  $('due').value = '';
+  render();
+})();
+</script>
+</body>
+</html>
